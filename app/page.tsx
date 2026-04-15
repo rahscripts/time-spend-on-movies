@@ -72,6 +72,14 @@ export default function Home() {
   }, [debouncedQuery]);
 
   const resultIdsInList = useMemo(() => new Set(movies.map((m) => m.imdbID)), [movies]);
+  const uniqueResults = useMemo(() => {
+    const seen = new Set<string>();
+    return results.filter((item) => {
+      if (seen.has(item.imdbID)) return false;
+      seen.add(item.imdbID);
+      return true;
+    });
+  }, [results]);
 
   const onPickMovie = async (item: OmdbSearchMovie) => {
     if (resultIdsInList.has(item.imdbID)) {
@@ -108,42 +116,44 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-zinc-950 to-zinc-900 text-zinc-100">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 shadow-xl shadow-black/20">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">MovieTime</p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Movie Watch Time Calculator</h1>
+    <div className="min-h-screen relative font-sans selection:bg-gold/30">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-gold/20 bg-primary/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <h2 className="text-xs font-bold tracking-[0.4em] text-text-primary uppercase">
+            MovieTime
+          </h2>
+          <div className="text-right">
+            <p className="text-[10px] uppercase tracking-widest text-gold-dim">Total Duration</p>
+            <p className="text-4xl font-serif text-gold tabular-nums transition-all duration-500">
+              {formatMinutes(totalMinutes)}
+            </p>
           </div>
-          <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-3 text-right">
-            <p className="text-xs uppercase tracking-[0.12em] text-indigo-200">Total Duration</p>
-            <p className="text-2xl font-extrabold text-indigo-100 sm:text-3xl">{formatMinutes(totalMinutes)}</p>
-          </div>
-        </header>
+        </div>
+      </header>
 
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 shadow-xl shadow-black/20">
-          <label htmlFor="movie-search" className="mb-3 block text-sm font-medium text-zinc-300">
-            Search Movies
-          </label>
-          <div className="relative">
+      <main className="mx-auto flex w-full max-w-5xl flex-col px-6 py-12 md:py-20 lg:px-8">
+        {/* Search Section */}
+        <section className="stagger-in mb-20" style={{ animationDelay: '0.1s' }}>
+          <div className="search-underline-expand relative w-full">
             <input
               id="movie-search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Type a movie title..."
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-zinc-100 outline-none transition focus:border-indigo-400"
+              placeholder="Search for a cinematic masterpiece..."
+              className="w-full bg-transparent border-none px-0 py-6 text-2xl md:text-3xl font-serif italic text-text-primary placeholder:text-text-muted outline-none transition-all"
             />
 
             {query.trim() && (
-              <div className="absolute z-20 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl shadow-black/30">
-                {loadingSearch && <p className="px-4 py-3 text-sm text-zinc-400">Searching…</p>}
+              <div className="absolute z-60 mt-4 max-h-[70vh] w-full overflow-y-auto rounded-sm border border-border bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl">
+                {loadingSearch && <p className="px-6 py-4 text-sm text-text-muted italic">Seeking legends...</p>}
 
-                {!loadingSearch && results.length === 0 && (
-                  <p className="px-4 py-3 text-sm text-zinc-400">No matches found.</p>
+                {!loadingSearch && uniqueResults.length === 0 && (
+                  <p className="px-6 py-4 text-sm text-text-muted italic">The archives are empty.</p>
                 )}
 
                 {!loadingSearch &&
-                  results.map((item) => {
+                  uniqueResults.map((item) => {
                     const alreadyAdded = resultIdsInList.has(item.imdbID);
                     return (
                       <button
@@ -151,78 +161,105 @@ export default function Home() {
                         type="button"
                         onClick={() => onPickMovie(item)}
                         disabled={alreadyAdded || addingId === item.imdbID}
-                        className="flex w-full items-center gap-3 border-b border-zinc-800 px-4 py-3 text-left transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="group flex w-full items-center gap-4 border-b border-border px-6 py-4 text-left transition hover:bg-card-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        <img
-                          src={item.Poster !== "N/A" ? item.Poster : "/window.svg"}
-                          alt={`${item.Title} poster`}
-                          className="h-14 w-10 rounded object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold text-zinc-100">{item.Title}</p>
-                          <p className="text-sm text-zinc-400">{item.Year}</p>
+                        <div className="h-16 w-11 shrink-0 overflow-hidden rounded-sm border border-border bg-primary">
+                          <img
+                            src={item.Poster !== "N/A" ? item.Poster : "/window.svg"}
+                            alt={item.Title}
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                          />
                         </div>
-                        {alreadyAdded && <span className="text-xs text-emerald-400">Added</span>}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-serif text-lg text-text-primary group-hover:text-gold transition-colors">
+                            {item.Title}
+                          </p>
+                          <p className="text-xs tracking-widest text-text-muted">
+                            {item.Year}
+                          </p>
+                        </div>
+                        {alreadyAdded && (
+                          <span className="text-[10px] uppercase tracking-tighter text-gold/60 border border-gold/30 px-2 py-0.5 rounded-full">
+                            In Registry
+                          </span>
+                        )}
                       </button>
                     );
                   })}
               </div>
             )}
           </div>
-
-          {!!errorText && <p className="mt-3 text-sm text-rose-400">{errorText}</p>}
+          {!!errorText && <p className="mt-4 text-sm text-accent-red font-medium">{errorText}</p>}
         </section>
 
-        <section className="space-y-4">
+        {/* Movie List Section */}
+        <section className="space-y-0">
           {movies.length === 0 && (
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center text-zinc-400">
-              Search and pick a movie to start tracking your watch time.
+            <div className="stagger-in mt-10 flex flex-col items-center justify-center space-y-4 text-center text-text-muted" style={{ animationDelay: '0.3s' }}>
+              <svg className="h-12 w-12 opacity-20" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zm2 14H4V10h16v8z"/>
+              </svg>
+              <p className="font-serif italic text-lg tracking-wide">Your cinematic journey begins here.</p>
             </div>
           )}
 
-          {movies.map((movie) => (
+          {movies.map((movie, index) => (
             <article
               key={movie.imdbID}
-              className="grid gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 shadow-xl shadow-black/20 sm:grid-cols-[1fr_auto]"
+              className="movie-card-row stagger-in group relative grid gap-6 px-4 py-10 sm:grid-cols-[1fr_auto] md:px-8"
+              style={{ animationDelay: `${0.2 + index * 0.1}s` }}
             >
-              <div className="space-y-2">
-                <h2 className="text-xl font-semibold text-zinc-100">{movie.Title}</h2>
-                <p className="text-sm text-zinc-300">
-                  {movie.Year} • {movie.Director}
-                </p>
-                <p className="text-sm text-zinc-400">{movie.Genre}</p>
-                <p className="text-sm leading-7 text-zinc-300">{movie.Plot}</p>
-              </div>
-
-              <div className="flex min-w-32 flex-row items-start justify-between gap-4 sm:flex-col sm:items-end">
-                <div className="text-right">
-                  <p className="text-xs uppercase tracking-[0.1em] text-zinc-400">Runtime</p>
-                  <p className="text-3xl font-extrabold text-indigo-200">{formatRuntime(movie.Runtime)}</p>
+              <div className="space-y-4">
+                <h2 className="text-3xl font-serif italic tracking-tight text-text-primary group-hover:text-gold transition-colors duration-300 md:text-4xl">
+                  {movie.Title}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-medium tracking-widest text-text-muted uppercase">
+                  <span>{movie.Director}</span>
+                  <span className="text-gold/40">•</span>
+                  <span>{movie.Year}</span>
+                  <span className="text-gold/40">•</span>
+                  <span>{movie.Genre}</span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => removeMovie(movie.imdbID)}
-                  className="rounded-lg border border-rose-500/40 px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10"
-                >
-                  Remove
-                </button>
+                <p className="max-w-2xl text-sm leading-relaxed text-text-secondary line-clamp-2 italic">
+                  {movie.Plot}
+                </p>
               </div>
+
+              <div className="flex flex-col items-end justify-center md:min-w-35">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-text-muted mb-1">Runtime</p>
+                <p className="text-4xl font-sans font-bold text-text-primary md:text-5xl tabular-nums">
+                  {formatRuntime(movie.Runtime)}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => removeMovie(movie.imdbID)}
+                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center opacity-0 transition-opacity hover:text-accent-red group-hover:opacity-100"
+                aria-label="Remove movie"
+              >
+                <span className="text-2xl font-light">×</span>
+              </button>
             </article>
           ))}
         </section>
       </main>
 
-      <footer className="border-t border-zinc-800 py-6 text-center text-sm text-zinc-400">
-        Built by{" "}
-        <a
-          href="https://xrahman.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold text-indigo-300 transition hover:text-indigo-200"
-        >
-          xrahman.com
-        </a>
+      {/* Footer */}
+      <footer className="mt-auto border-t border-border py-12 px-6">
+        <div className="mx-auto flex flex-col items-center space-y-4">
+          <p className="text-[10px] font-bold tracking-[0.3em] text-text-muted uppercase">
+            Crafted for Cinema Lovers • Built by{" "}
+            <a
+              href="https://xrahman.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gold hover:text-gold-dim transition-colors"
+            >
+              xrahman.com
+            </a>
+          </p>
+        </div>
       </footer>
     </div>
   );

@@ -15,6 +15,19 @@ export type MovieItem = {
   Runtime: string;
 };
 
+function dedupeMoviesByImdbID(items: MovieItem[]): MovieItem[] {
+  const seen = new Set<string>();
+
+  return items.filter((item) => {
+    if (!item?.imdbID || seen.has(item.imdbID)) {
+      return false;
+    }
+
+    seen.add(item.imdbID);
+    return true;
+  });
+}
+
 export function runtimeToMinutes(runtime: string): number {
   const match = runtime?.match(/(\d+)\s*min/i);
   if (!match) return 0;
@@ -36,24 +49,24 @@ export function formatRuntime(runtime: string): string {
 }
 
 export function useMovies() {
-  const [movies, setMovies] = useState<MovieItem[]>([]);
+  const [movies, setMovies] = useState<MovieItem[]>(() => {
+    if (typeof window === "undefined") {
+      return [];
+    }
 
-  useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) return [];
 
       const parsed = JSON.parse(raw) as MovieItem[];
-      if (Array.isArray(parsed)) {
-        setMovies(parsed);
-      }
+      return Array.isArray(parsed) ? dedupeMoviesByImdbID(parsed) : [];
     } catch {
-      // Ignore invalid localStorage JSON
+      return [];
     }
-  }, []);
+  });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dedupeMoviesByImdbID(movies)));
   }, [movies]);
 
   const addMovie = (movie: MovieItem) => {
